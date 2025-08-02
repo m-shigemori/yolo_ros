@@ -9,7 +9,7 @@ def generate_launch_description():
     pkg_share_dir = get_package_share_directory('yolo_ros')
 
     return LaunchDescription([
-        DeclareLaunchArgument('yolo_model', default_value='yolo11n.pt'),
+        DeclareLaunchArgument('yolo_model', default_value='yolo11n-pose.pt'),
         DeclareLaunchArgument('conf', default_value='0.5'),
         DeclareLaunchArgument('iou', default_value='0.5'),
         DeclareLaunchArgument('img_in_topic', default_value='/camera/rgb/image_raw'),
@@ -26,7 +26,7 @@ def generate_launch_description():
                 'default_model': PathJoinSubstitution([
                     pkg_share_dir, 'weights', LaunchConfiguration('yolo_model')
                 ]),
-                'default_mode': 'detect',
+                'default_mode': 'pose',
                 'conf': LaunchConfiguration('conf'),
                 'iou': LaunchConfiguration('iou'),
                 'img_in_topic': LaunchConfiguration('img_in_topic'),

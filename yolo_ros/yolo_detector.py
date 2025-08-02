@@ -3,9 +3,8 @@ from rclpy.node import Node
 from sensor_msgs.msg import Image
 from cv_bridge import CvBridge
 from ultralytics import YOLO
-from masa_interface.msg import KeyPoint, KeyPointArray
+from masa_interface.msg import KeyPoint2D, KeyPoint2DArray, Point2D, BoundingBox2D, BoundingBox2DArray
 from masa_interface.srv import YoloCommand
-from vision_msgs.msg import Point2D, Detection2D, Detection2DArray, ObjectHypothesisWithPose
 
 class YoloDetector(Node):
     def __init__(self):
@@ -32,8 +31,8 @@ class YoloDetector(Node):
         self.current_mode = None
         self.subscription = None
         self.image_publisher = self.create_publisher(Image, self.img_out_topic, 10)
-        self.bbox_publisher = self.create_publisher(Detection2DArray, self.bbox_out_topic, 10)
-        self.keypoint_publisher = self.create_publisher(KeyPointArray, self.keypoint_out_topic, 10)
+        self.bbox_publisher = self.create_publisher(BoundingBox2DArray, self.bbox_out_topic, 10)
+        self.keypoint_publisher = self.create_publisher(KeyPoint2DArray, self.keypoint_out_topic, 10)
 
         self.srv = self.create_service(YoloCommand, 'yolo_command', self.command_callback)
 
@@ -109,37 +108,46 @@ class YoloDetector(Node):
             self.get_logger().error(f'Failed to convert or publish annotated image: {e}')
 
     def publish_keypoints(self, results):
-        keypoint_array_msg = KeyPointArray()
+        keypoint_names = [
+            'nose', 'left_eye', 'right_eye', 'left_ear', 'right_ear',
+            'left_shoulder', 'right_shoulder', 'left_elbow', 'right_elbow',
+            'left_wrist', 'right_wrist', 'left_hip', 'right_hip',
+            'left_knee', 'right_knee', 'left_ankle', 'right_ankle'
+        ]
+        keypoint_array_msg = KeyPoint2DArray()
         if len(results) > 0 and results[0].keypoints and results[0].keypoints.xy.nelement() > 0:
-            for person_id, keypoints in enumerate(results[0].keypoints.xy):
-                keypoint_msg = KeyPoint()
+            for person_id, (keypoints_xy, keypoints_conf) in enumerate(zip(results[0].keypoints.xy, results[0].keypoints.conf)):
+                keypoint_msg = KeyPoint2D()
                 keypoint_msg.person_id = person_id
-                for point in keypoints:
-                    p = Point2D()
-                    p.x = float(point[0])
-                    p.y = float(point[1])
-                    keypoint_msg.position.append(p)
-                keypoint_array_msg.key_points_array.append(keypoint_msg)
+                for i, (point_xy, point_conf) in enumerate(zip(keypoints_xy, keypoints_conf)):
+                    if i < len(keypoint_names):
+                        p = Point2D()
+                        p.name = keypoint_names[i]
+                        p.x = int(point_xy[0])
+                        p.y = int(point_xy[1])
+                        p.conf = float(point_conf)
+                        keypoint_msg.point_2d.append(p)
+                keypoint_array_msg.key_point_2d_array.append(keypoint_msg)
         self.keypoint_publisher.publish(keypoint_array_msg)
 
     def publish_detections(self, results):
-        detections_array_msg = Detection2DArray()
+        bbox_array_msg = BoundingBox2DArray()
         for r in results:
             if r.boxes is not None:
                 for *xyxy, conf, cls in r.boxes.data:
                     x1, y1, x2, y2 = map(int, xyxy)
                     label = self.model.names[int(cls)]
-                    detection = Detection2D()
-                    detection.bbox.center.position.x = float((x1 + x2) / 2)
-                    detection.bbox.center.position.y = float((y1 + y2) / 2)
-                    detection.bbox.size_x = float(x2 - x1)
-                    detection.bbox.size_y = float(y2 - y1)
-                    hypothesis = ObjectHypothesisWithPose()
-                    hypothesis.hypothesis.class_id = label
-                    hypothesis.hypothesis.score = float(conf)
-                    detection.results.append(hypothesis)
-                    detections_array_msg.detections.append(detection)
-        self.bbox_publisher.publish(detections_array_msg)
+
+                    bbox = BoundingBox2D()
+                    bbox.name = label
+                    bbox.conf = float(conf)
+                    bbox.x_min = x1
+                    bbox.y_min = y1
+                    bbox.x_max = x2
+                    bbox.y_max = y2
+
+                    bbox_array_msg.bounding_box_2d_array.append(bbox)
+        self.bbox_publisher.publish(bbox_array_msg)
 
 def main(args=None):
     rclpy.init(args=args)
@@ -152,6 +160,7 @@ def main(args=None):
         yolo_detector.destroy_node()
         if rclpy.ok():
             rclpy.shutdown()
+
 
 if __name__ == '__main__':
     main()
