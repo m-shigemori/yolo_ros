@@ -8,35 +8,43 @@ from ament_index_python.packages import get_package_share_directory
 def generate_launch_description():
     pkg_share_dir = get_package_share_directory('yolo_ros')
 
+    object_weights_arg = DeclareLaunchArgument('object_weights', default_value=PathJoinSubstitution([pkg_share_dir, 'weights', 'yolo11n.pt']))
+    person_weights_arg = DeclareLaunchArgument('person_weights', default_value=PathJoinSubstitution([pkg_share_dir, 'weights', 'yolo11n-pose.pt']))
+    conf_arg = DeclareLaunchArgument('conf', default_value='0.5')
+    iou_arg = DeclareLaunchArgument('iou', default_value='0.5')
+    img_in_topic_arg = DeclareLaunchArgument('img_in_topic', default_value='/camera/color/image_raw')
+    object_img_out_topic_arg = DeclareLaunchArgument('object_img_out_topic', default_value='/yolo/object_image_out')
+    person_img_out_topic_arg = DeclareLaunchArgument('person_img_out_topic', default_value='/yolo/person_image_out')
+    bbox_out_topic_arg = DeclareLaunchArgument('bbox_out_topic', default_value='/yolo/detections')
+    keypoint_out_topic_arg = DeclareLaunchArgument('keypoint_out_topic', default_value='/yolo/keypoints')
+
+    yolo_detector_node = Node(
+        package='yolo_ros',
+        executable='yolo_detector',
+        name='yolo_detector',
+        output='screen',
+        parameters=[
+            {'object_weights': LaunchConfiguration('object_weights')},
+            {'person_weights': LaunchConfiguration('person_weights')},
+            {'conf': LaunchConfiguration('conf')},
+            {'iou': LaunchConfiguration('iou')},
+            {'img_in_topic': LaunchConfiguration('img_in_topic')},
+            {'object_img_out_topic': LaunchConfiguration('object_img_out_topic')},
+            {'person_img_out_topic': LaunchConfiguration('person_img_out_topic')},
+            {'bbox_out_topic': LaunchConfiguration('bbox_out_topic')},
+            {'keypoint_out_topic': LaunchConfiguration('keypoint_out_topic')}
+        ]
+    )
+
     return LaunchDescription([
-        DeclareLaunchArgument('yolo_model', default_value='yolo11n-pose.pt'),
-        DeclareLaunchArgument('default_mode', default_value='pose'),
-
-        DeclareLaunchArgument('conf', default_value='0.5'),
-        DeclareLaunchArgument('iou', default_value='0.5'),
-
-        DeclareLaunchArgument('img_in_topic', default_value='/camera/color/image_raw'),
-
-        DeclareLaunchArgument('img_out_topic', default_value='/yolo/image_out'),
-        DeclareLaunchArgument('bbox_out_topic', default_value='/yolo/detections'),
-        DeclareLaunchArgument('keypoint_out_topic', default_value='/yolo/keypoints'),
-
-        Node(
-            package='yolo_ros',
-            executable='yolo_detector',
-            name='yolo_detector',
-            output='screen',
-            parameters=[{
-                'default_model': PathJoinSubstitution([
-                    pkg_share_dir, 'weights', LaunchConfiguration('yolo_model')
-                ]),
-                'default_mode': LaunchConfiguration('default_mode'),
-                'conf': LaunchConfiguration('conf'),
-                'iou': LaunchConfiguration('iou'),
-                'img_in_topic': LaunchConfiguration('img_in_topic'),
-                'img_out_topic': LaunchConfiguration('img_out_topic'),
-                'bbox_out_topic': LaunchConfiguration('bbox_out_topic'),
-                'keypoint_out_topic': LaunchConfiguration('keypoint_out_topic'),
-            }]
-        )
+        object_weights_arg,
+        person_weights_arg,
+        conf_arg,
+        iou_arg,
+        img_in_topic_arg,
+        object_img_out_topic_arg,
+        person_img_out_topic_arg,
+        bbox_out_topic_arg,
+        keypoint_out_topic_arg,
+        yolo_detector_node
     ])
