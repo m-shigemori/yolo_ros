@@ -15,7 +15,7 @@ def generate_launch_description():
         DeclareLaunchArgument('conf', default_value='0.5'),
         DeclareLaunchArgument('iou', default_value='0.5'),
 
-        DeclareLaunchArgument('img_in_topic', default_value='/camera/rgb/image_raw'),
+        DeclareLaunchArgument('img_in_topic', default_value='/camera/color/image_raw'),
 
         DeclareLaunchArgument('img_out_topic', default_value='/yolo/image_out'),
         DeclareLaunchArgument('bbox_out_topic', default_value='/yolo/detections'),
@@ -31,7 +31,7 @@ def generate_launch_description():
                     pkg_share_dir, 'weights', LaunchConfiguration('yolo_model')
                 ]),
                 'default_mode': LaunchConfiguration('default_mode'),
-                'conf': LaunchConfiguration('conf'),                
+                'conf': LaunchConfiguration('conf'),
                 'iou': LaunchConfiguration('iou'),
                 'img_in_topic': LaunchConfiguration('img_in_topic'),
                 'img_out_topic': LaunchConfiguration('img_out_topic'),
