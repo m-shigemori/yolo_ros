@@ -12,7 +12,7 @@ def generate_launch_description():
     person_weights_arg = DeclareLaunchArgument('person_weights', default_value=PathJoinSubstitution([pkg_share_dir, 'weights', 'yolo11n-pose.pt']))
     conf_arg = DeclareLaunchArgument('conf', default_value='0.5')
     iou_arg = DeclareLaunchArgument('iou', default_value='0.5')
-    img_in_topic_arg = DeclareLaunchArgument('img_in_topic', default_value='/camera/color/image_raw')
+    img_in_topic_arg = DeclareLaunchArgument('img_in_topic', default_value='/sobit_mini/head_camera_base/color/image_raw')
     object_img_out_topic_arg = DeclareLaunchArgument('object_img_out_topic', default_value='/yolo/object_image_out')
     person_img_out_topic_arg = DeclareLaunchArgument('person_img_out_topic', default_value='/yolo/person_image_out')
     bbox_out_topic_arg = DeclareLaunchArgument('bbox_out_topic', default_value='/yolo/detections')
