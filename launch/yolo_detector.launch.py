@@ -8,8 +8,8 @@ from ament_index_python.packages import get_package_share_directory
 def generate_launch_description():
     pkg_share_dir = get_package_share_directory('yolo_ros')
 
-    object_weights_arg = DeclareLaunchArgument('object_weights', default_value=PathJoinSubstitution([pkg_share_dir, 'weights', 'yolo11n.pt']))
-    person_weights_arg = DeclareLaunchArgument('person_weights', default_value=PathJoinSubstitution([pkg_share_dir, 'weights', 'yolo11n-pose.pt']))
+    object_weights_arg = DeclareLaunchArgument('object_weights', default_value=PathJoinSubstitution([pkg_share_dir, 'weights', 'yolo12n.pt']))
+    person_weights_arg = DeclareLaunchArgument('person_weights', default_value=PathJoinSubstitution([pkg_share_dir, 'weights', 'yolo12n-pose.pt']))
     conf_arg = DeclareLaunchArgument('conf', default_value='0.5')
     iou_arg = DeclareLaunchArgument('iou', default_value='0.5')
     img_in_topic_arg = DeclareLaunchArgument('img_in_topic', default_value='/sobit_mini/head_camera_base/color/image_raw')

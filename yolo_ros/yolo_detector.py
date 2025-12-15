@@ -59,7 +59,7 @@ class YoloDetector(Node):
     def image_callback(self, msg):
         cv_image = self.bridge.imgmsg_to_cv2(msg, desired_encoding='bgr8')
 
-        object_results = self.object_model(cv_image, conf=self.conf, iou=self.iou, verbose=False)
+        object_results = self.object_model(cv_image, conf=self.conf, iou=self.iou, classes=[39], verbose=False)
         self.publish_detections(object_results)
         self._publish_annotated_image(object_results, self.object_img_pub, "object")
 
