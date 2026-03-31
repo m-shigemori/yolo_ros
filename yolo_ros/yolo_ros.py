@@ -27,7 +27,6 @@ class YoloRos(Node):
         weights_path = self.get_parameter('weights_path').value
         obj_weights_name = self.get_parameter('object_weights').value
         psn_weights_name = self.get_parameter('person_weights').value
-
         self.conf = self.get_parameter('conf').value
         self.iou = self.get_parameter('iou').value
         self.img_in_topic = self.get_parameter('img_in_topic').value
@@ -52,20 +51,19 @@ class YoloRos(Node):
 
         if not (weights_path and obj_weights_name and psn_weights_name and self.img_in_topic and
                 self.object_img_out_topic and self.person_img_out_topic and self.bbox_out_topic and self.keypoint_out_topic):
-            self.get_logger().error('One or more required parameters are empty. Node will not function correctly.')
+            self.get_logger().error('Required parameters are empty.')
             return
 
         self.object_weights = os.path.join(weights_path, obj_weights_name)
         self.person_weights = os.path.join(weights_path, psn_weights_name)
+        self.object_model = YOLO(self.object_weights)
+        self.person_model = YOLO(self.person_weights)
 
         self.img_sub = self.create_subscription(Image, self.img_in_topic, self.image_callback, 10)
         self.object_img_pub = self.create_publisher(Image, self.object_img_out_topic, 10)
         self.person_img_pub = self.create_publisher(Image, self.person_img_out_topic, 10)
         self.bbox_pub = self.create_publisher(Detection2DArray, self.bbox_out_topic, 10)
         self.keypoint_pub = self.create_publisher(KeyPointArray, self.keypoint_out_topic, 10)
-
-        self.object_model = YOLO(self.object_weights)
-        self.person_model = YOLO(self.person_weights)
 
     def imgmsg_to_numpy(self, msg):
         if msg.encoding not in ['bgr8', 'rgb8']:
@@ -84,9 +82,11 @@ class YoloRos(Node):
     def image_callback(self, msg):
         cv_image = self.imgmsg_to_numpy(msg)
         if cv_image is None: return
+        
         obj_res = self.object_model(cv_image, conf=self.conf, iou=self.iou, verbose=False)
         self.publish_detections(obj_res, msg.header)
         self.publish_annotated(obj_res, self.object_img_pub, msg.header)
+        
         pose_res = self.person_model(cv_image, conf=self.conf, iou=self.iou, verbose=False)
         self.publish_keypoints(pose_res, msg.header)
         self.publish_annotated(pose_res, self.person_img_pub, msg.header)
@@ -94,20 +94,6 @@ class YoloRos(Node):
     def publish_annotated(self, results, pub, header):
         if results and len(results) > 0:
             pub.publish(self.numpy_to_imgmsg(results[0].plot(), header))
-
-    def publish_keypoints(self, results, header):
-        msg = KeyPointArray(header=header)
-        if not (results and results[0].keypoints and results[0].keypoints.xy.nelement() > 0):
-            self.keypoint_pub.publish(msg)
-            return
-        for xy, conf in zip(results[0].keypoints.xy, results[0].keypoints.conf):
-            kp = KeyPoint(score=float(conf.mean()))
-            for i, (p_xy, p_conf) in enumerate(zip(xy, conf)):
-                if i < len(self.keypoint_names):
-                    kp.key_points.append(Point(x=float(p_xy[0]), y=float(p_xy[1]), z=0.0))
-                    kp.key_names.append(self.keypoint_names[i])
-            msg.key_points_array.append(kp)
-        self.keypoint_pub.publish(msg)
 
     def publish_detections(self, results, header):
         msg = Detection2DArray(header=header)
@@ -125,6 +111,20 @@ class YoloRos(Node):
                 det.bbox.size_y = float(xyxy[3] - xyxy[1])
                 msg.detections.append(det)
         self.bbox_pub.publish(msg)
+
+    def publish_keypoints(self, results, header):
+        msg = KeyPointArray(header=header)
+        if not (results and results[0].keypoints and results[0].keypoints.xy.nelement() > 0):
+            self.keypoint_pub.publish(msg)
+            return
+        for xy, conf in zip(results[0].keypoints.xy, results[0].keypoints.conf):
+            kp = KeyPoint(score=float(conf.mean()))
+            for i, (p_xy, p_conf) in enumerate(zip(xy, conf)):
+                if i < len(self.keypoint_names):
+                    kp.key_points.append(Point(x=float(p_xy[0]), y=float(p_xy[1]), z=0.0))
+                    kp.key_names.append(self.keypoint_names[i])
+            msg.key_points_array.append(kp)
+        self.keypoint_pub.publish(msg)
 
 def main(args=None):
     rclpy.init(args=args)
