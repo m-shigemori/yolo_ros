@@ -84,7 +84,7 @@ class YoloRos(Node):
     def image_callback(self, msg):
         cv_image = self.imgmsg_to_numpy(msg)
         if cv_image is None: return
-        obj_res = self.object_model(cv_image, conf=self.conf, iou=self.iou, classes=[39], verbose=False)
+        obj_res = self.object_model(cv_image, conf=self.conf, iou=self.iou, verbose=False)
         self.publish_detections(obj_res, msg.header)
         self.publish_annotated(obj_res, self.object_img_pub, msg.header)
         pose_res = self.person_model(cv_image, conf=self.conf, iou=self.iou, verbose=False)
