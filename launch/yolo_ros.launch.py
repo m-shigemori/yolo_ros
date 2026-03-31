@@ -4,7 +4,6 @@ from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch.actions import DeclareLaunchArgument
 from ament_index_python.packages import get_package_share_directory
 
-
 def generate_launch_description():
     pkg_share_dir = get_package_share_directory('yolo_ros')
 
@@ -14,10 +13,10 @@ def generate_launch_description():
     config_arg = DeclareLaunchArgument('yolo_config', default_value=yolo_config)
     weights_arg = DeclareLaunchArgument('weights_dir', default_value=weights_dir)
 
-    yolo_detector_node = Node(
+    yolo_ros_node = Node(
         package='yolo_ros',
-        executable='yolo_detector',
-        name='yolo_detector',
+        executable='yolo_ros',
+        name='yolo_ros',
         output='screen',
         parameters=[
             yolo_config,
@@ -28,5 +27,5 @@ def generate_launch_description():
     return LaunchDescription([
         config_arg,
         weights_arg,
-        yolo_detector_node
+        yolo_ros_node
     ])

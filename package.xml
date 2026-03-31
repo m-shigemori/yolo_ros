@@ -4,8 +4,8 @@
   <name>yolo_ros</name>
   <version>0.0.0</version>
   <description>TODO: Package description</description>
-  <maintainer email="yasumasashige790@gmail.com">sobits</maintainer>
-  <license>TODO: License declaration</license>
+  <maintainer email="yasumasashige790@gmail.com">m-shigemori</maintainer>
+  <license>BSD-3-Clause</license>
 
   <depend>rclpy</depend>
   <depend>std_msgs</depend>

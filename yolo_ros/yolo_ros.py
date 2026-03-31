@@ -8,37 +8,55 @@ from ultralytics import YOLO
 from vision_msgs.msg import Detection2DArray, Detection2D, ObjectHypothesisWithPose
 from sobits_interfaces.msg import KeyPointArray, KeyPoint
 
-class YoloDetector(Node):
+class YoloRos(Node):
     def __init__(self):
-        super().__init__('yolo_detector')
+        super().__init__('yolo_ros')
 
         self.declare_parameter('weights_path', '')
-        self.declare_parameter('object_weights', 'yolo11n.pt')
-        self.declare_parameter('person_weights', 'yolo11n-pose.pt')
-        self.declare_parameter('conf', 0.5)
-        self.declare_parameter('iou', 0.5)
-        self.declare_parameter('img_in_topic', '/camera/rgb/image_raw')
-        self.declare_parameter('object_img_out_topic', '/yolo/object_image_out')
-        self.declare_parameter('person_img_out_topic', '/yolo/person_image_out')
-        self.declare_parameter('bbox_out_topic', '/yolo/detections')
-        self.declare_parameter('keypoint_out_topic', '/yolo/keypoints')
-        self.declare_parameter('keypoint_names', [""])
+        self.declare_parameter('object_weights', '')
+        self.declare_parameter('person_weights', '')
+        self.declare_parameter('conf', 0.0)
+        self.declare_parameter('iou', 0.0)
+        self.declare_parameter('img_in_topic', '')
+        self.declare_parameter('object_img_out_topic', '')
+        self.declare_parameter('person_img_out_topic', '')
+        self.declare_parameter('bbox_out_topic', '')
+        self.declare_parameter('keypoint_out_topic', '')
+        self.declare_parameter('keypoint_names', [])
 
-        weights_path = self.get_parameter('weights_path').get_parameter_value().string_value
-        obj_weights_name = self.get_parameter('object_weights').get_parameter_value().string_value
-        psn_weights_name = self.get_parameter('person_weights').get_parameter_value().string_value
+        weights_path = self.get_parameter('weights_path').value
+        obj_weights_name = self.get_parameter('object_weights').value
+        psn_weights_name = self.get_parameter('person_weights').value
+        
+        self.conf = self.get_parameter('conf').value
+        self.iou = self.get_parameter('iou').value
+        self.img_in_topic = self.get_parameter('img_in_topic').value
+        self.object_img_out_topic = self.get_parameter('object_img_out_topic').value
+        self.person_img_out_topic = self.get_parameter('person_img_out_topic').value
+        self.bbox_out_topic = self.get_parameter('bbox_out_topic').value
+        self.keypoint_out_topic = self.get_parameter('keypoint_out_topic').value
+        self.keypoint_names = self.get_parameter('keypoint_names').value
+
+        self.get_logger().info('--- YoloRos Parameters ---')
+        self.get_logger().info(f'Weights Path: {weights_path}')
+        self.get_logger().info(f'Object Weights: {obj_weights_name}')
+        self.get_logger().info(f'Person Weights: {psn_weights_name}')
+        self.get_logger().info(f'Confidence: {self.conf}')
+        self.get_logger().info(f'IOU: {self.iou}')
+        self.get_logger().info(f'Input Topic: {self.img_in_topic}')
+        self.get_logger().info(f'Object Image Out: {self.object_img_out_topic}')
+        self.get_logger().info(f'Person Image Out: {self.person_img_out_topic}')
+        self.get_logger().info(f'BBox Out: {self.bbox_out_topic}')
+        self.get_logger().info(f'Keypoint Out: {self.keypoint_out_topic}')
+        self.get_logger().info('-------------------------------')
+
+        if not (weights_path and obj_weights_name and psn_weights_name and self.img_in_topic and 
+                self.object_img_out_topic and self.person_img_out_topic and self.bbox_out_topic and self.keypoint_out_topic):
+            self.get_logger().error('One or more required parameters are empty. Node will not function correctly.')
+            return
 
         self.object_weights = os.path.join(weights_path, obj_weights_name)
         self.person_weights = os.path.join(weights_path, psn_weights_name)
-
-        self.conf = self.get_parameter('conf').get_parameter_value().double_value
-        self.iou = self.get_parameter('iou').get_parameter_value().double_value
-        self.img_in_topic = self.get_parameter('img_in_topic').get_parameter_value().string_value
-        self.object_img_out_topic = self.get_parameter('object_img_out_topic').get_parameter_value().string_value
-        self.person_img_out_topic = self.get_parameter('person_img_out_topic').get_parameter_value().string_value
-        self.bbox_out_topic = self.get_parameter('bbox_out_topic').get_parameter_value().string_value
-        self.keypoint_out_topic = self.get_parameter('keypoint_out_topic').get_parameter_value().string_value
-        self.keypoint_names = self.get_parameter('keypoint_names').get_parameter_value().string_array_value
 
         self.img_sub = self.create_subscription(Image, self.img_in_topic, self.image_callback, 10)
         self.object_img_pub = self.create_publisher(Image, self.object_img_out_topic, 10)
@@ -53,7 +71,6 @@ class YoloDetector(Node):
         if msg.encoding not in ['bgr8', 'rgb8']:
             self.get_logger().error(f"Unsupported encoding: {msg.encoding}")
             return None
-
         img = np.frombuffer(msg.data, dtype=np.uint8).reshape(msg.height, msg.width, -1)
         return img[:, :, ::-1].copy() if msg.encoding == 'rgb8' else img
 
@@ -66,11 +83,10 @@ class YoloDetector(Node):
 
     def image_callback(self, msg):
         cv_image = self.imgmsg_to_numpy(msg)
-
-        obj_res = self.object_model(cv_image, conf=self.conf, iou=self.iou, verbose=False, show=True)
+        if cv_image is None: return
+        obj_res = self.object_model(cv_image, conf=self.conf, iou=self.iou, classes=[39], verbose=False)
         self.publish_detections(obj_res, msg.header)
         self.publish_annotated(obj_res, self.object_img_pub, msg.header)
-
         pose_res = self.person_model(cv_image, conf=self.conf, iou=self.iou, verbose=False)
         self.publish_keypoints(pose_res, msg.header)
         self.publish_annotated(pose_res, self.person_img_pub, msg.header)
@@ -84,7 +100,6 @@ class YoloDetector(Node):
         if not (results and results[0].keypoints and results[0].keypoints.xy.nelement() > 0):
             self.keypoint_pub.publish(msg)
             return
-
         for xy, conf in zip(results[0].keypoints.xy, results[0].keypoints.conf):
             kp = KeyPoint(score=float(conf.mean()))
             for i, (p_xy, p_conf) in enumerate(zip(xy, conf)):
@@ -92,7 +107,6 @@ class YoloDetector(Node):
                     kp.key_points.append(Point(x=float(p_xy[0]), y=float(p_xy[1]), z=0.0))
                     kp.key_names.append(self.keypoint_names[i])
             msg.key_points_array.append(kp)
-
         self.keypoint_pub.publish(msg)
 
     def publish_detections(self, results, header):
@@ -102,30 +116,26 @@ class YoloDetector(Node):
             for *xyxy, conf, cls in r.boxes.data:
                 det = Detection2D(header=header)
                 hyp = ObjectHypothesisWithPose()
-
                 hyp.hypothesis.class_id = str(self.object_model.names[int(cls)])
                 hyp.hypothesis.score = float(conf)
                 det.results.append(hyp)
-
                 det.bbox.center.position.x = float((xyxy[0] + xyxy[2]) / 2.0)
                 det.bbox.center.position.y = float((xyxy[1] + xyxy[3]) / 2.0)
                 det.bbox.size_x = float(xyxy[2] - xyxy[0])
                 det.bbox.size_y = float(xyxy[3] - xyxy[1])
-
                 msg.detections.append(det)
-
         self.bbox_pub.publish(msg)
 
 def main(args=None):
     rclpy.init(args=args)
-    node = YoloDetector()
-
+    node = YoloRos()
     try:
         rclpy.spin(node)
     except KeyboardInterrupt:
         pass
     finally:
         node.destroy_node()
+        if rclpy.ok(): rclpy.shutdown()
 
 if __name__ == '__main__':
     main()

@@ -18,14 +18,14 @@ setup(
     ],
     install_requires=['setuptools'],
     zip_safe=True,
-    maintainer='sobits',
+    maintainer='m-shigemori',
     maintainer_email='yasumasashige790@gmail.com',
     description='ROS2 package for YOLO-based object detection, pose estimation, and instance segmentation.',
-    license='TODO: License declaration',
+    license='BSD-3-Clause',
     tests_require=['pytest'],
     entry_points={
         'console_scripts': [
-            'yolo_detector = yolo_ros.yolo_detector:main',
+            'yolo_ros = yolo_ros.yolo_ros:main',
         ],
     },
 )
