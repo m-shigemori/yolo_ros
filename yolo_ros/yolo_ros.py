@@ -22,12 +22,12 @@ class YoloRos(Node):
         self.declare_parameter('person_img_out_topic', '')
         self.declare_parameter('bbox_out_topic', '')
         self.declare_parameter('keypoint_out_topic', '')
-        self.declare_parameter('keypoint_names', [])
+        self.declare_parameter('keypoint_names', [""])
 
         weights_path = self.get_parameter('weights_path').value
         obj_weights_name = self.get_parameter('object_weights').value
         psn_weights_name = self.get_parameter('person_weights').value
-        
+
         self.conf = self.get_parameter('conf').value
         self.iou = self.get_parameter('iou').value
         self.img_in_topic = self.get_parameter('img_in_topic').value
@@ -50,7 +50,7 @@ class YoloRos(Node):
         self.get_logger().info(f'Keypoint Out: {self.keypoint_out_topic}')
         self.get_logger().info('-------------------------------')
 
-        if not (weights_path and obj_weights_name and psn_weights_name and self.img_in_topic and 
+        if not (weights_path and obj_weights_name and psn_weights_name and self.img_in_topic and
                 self.object_img_out_topic and self.person_img_out_topic and self.bbox_out_topic and self.keypoint_out_topic):
             self.get_logger().error('One or more required parameters are empty. Node will not function correctly.')
             return
