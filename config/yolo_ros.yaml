@@ -1,0 +1,17 @@
+yolo_detector:
+  ros__parameters:
+    object_weights: "yolo26n.pt"
+    person_weights: "yolo26n-pose.pt"
+    conf: 0.5
+    iou: 0.5
+    img_in_topic: "/camera/camera/color/image_raw"
+    object_img_out_topic: "/yolo/object_image_out"
+    person_img_out_topic: "/yolo/person_image_out"
+    bbox_out_topic: "/yolo/detections"
+    keypoint_out_topic: "/yolo/keypoints"
+    keypoint_names: [
+      'nose', 'left_eye', 'right_eye', 'left_ear', 'right_ear',
+      'left_shoulder', 'right_shoulder', 'left_elbow', 'right_elbow',
+      'left_wrist', 'right_wrist', 'left_hip', 'right_hip',
+      'left_knee', 'right_knee', 'left_ankle', 'right_ankle'
+    ]
