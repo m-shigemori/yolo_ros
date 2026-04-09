@@ -39,10 +39,9 @@ class YoloRos(Node):
         self.keypoint_names = self.get_parameter('keypoint_names').value
 
         self.get_logger().info('--- YoloRos Parameters ---')
-        self.get_logger().info(f'Weights Path: {weights_path}')
         self.get_logger().info(f'Object Weights: {obj_weights_name}')
         self.get_logger().info(f'Person Weights: {psn_weights_name}')
-        self.get_logger().info(f'Confidence: {self.conf}')
+        self.get_logger().info(f'Conf: {self.conf}')
         self.get_logger().info(f'IOU: {self.iou}')
         self.get_logger().info(f'Input Topic: {self.img_in_topic}')
         self.get_logger().info(f'Object Image Out: {self.object_img_out_topic}')
@@ -84,11 +83,11 @@ class YoloRos(Node):
     def image_callback(self, msg):
         cv_image = self.imgmsg_to_numpy(msg)
         if cv_image is None: return
-        
+
         obj_res = self.object_model(cv_image, conf=self.conf, iou=self.iou, verbose=False)
         self.publish_detections(obj_res, msg.header)
         self.publish_annotated(obj_res, self.object_img_pub, msg.header)
-        
+
         pose_res = self.person_model(cv_image, conf=self.conf, iou=self.iou, verbose=False)
         self.publish_keypoints(pose_res, msg.header)
         self.publish_annotated(pose_res, self.person_img_pub, msg.header)
