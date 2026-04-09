@@ -1,11 +1,13 @@
+import os
+
+import numpy as np
 import rclpy
+from geometry_msgs.msg import Point
 from rclpy.node import Node
 from sensor_msgs.msg import Image
-from geometry_msgs.msg import Point
-import numpy as np
-import os
 from ultralytics import YOLO
 from vision_msgs.msg import Detection2DArray, Detection2D, ObjectHypothesisWithPose
+
 from sobits_interfaces.msg import KeyPointArray, KeyPoint
 
 class YoloRos(Node):
