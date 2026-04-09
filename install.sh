@@ -1,4 +1,3 @@
-#!/bin/bash
 
 echo "╔══╣ Setup: YOLO ROS (STARTING) ╠══╗"
 
@@ -15,7 +14,7 @@ if [ -f "sobits_interfaces/install.sh" ]; then
     (cd sobits_interfaces && bash install.sh)
 fi
 
-pip3 install ultralytics
+pip3 install "numpy<2" ultralytics
 echo "export YOLO_VERBOSE=False" >> ~/.bashrc
 
 echo "╚══╣ Setup: YOLO ROS (FINISHED) ╠══╝"
