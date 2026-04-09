@@ -6,7 +6,7 @@ yolo_ros:
     conf: 0.5
     iou: 0.5
 
-    img_in_topic: "/camera/camera/color/image_raw"
+    img_in_topic: "/sobit_home/head_camera/color"
 
     object_img_out_topic: "/yolo_ros/object_image_out"
     person_img_out_topic: "/yolo_ros/person_image_out"
