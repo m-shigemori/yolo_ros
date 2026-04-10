@@ -14,41 +14,54 @@ class YoloRos(Node):
     def __init__(self):
         super().__init__('yolo_ros')
 
-        self.declare_parameter('weights_path', '')
-        self.declare_parameter('object_weights', '')
-        self.declare_parameter('person_weights', '')
-        self.declare_parameter('conf', 0.0)
-        self.declare_parameter('iou', 0.0)
         self.declare_parameter('img_in_topic', '')
         self.declare_parameter('object_img_out_topic', '')
         self.declare_parameter('person_img_out_topic', '')
         self.declare_parameter('bbox_out_topic', '')
         self.declare_parameter('keypoint_out_topic', '')
+
+        self.declare_parameter('weights_path', '')
+        self.declare_parameter('object_weights', '')
+        self.declare_parameter('person_weights', '')
+        self.declare_parameter('conf', 0.0)
+        self.declare_parameter('iou', 0.0)
+
         self.declare_parameter('keypoint_names', [""])
+
+        self.declare_parameter('display_params', True)
+
+        self.img_in_topic = self.get_parameter('img_in_topic').value
+        self.object_img_out_topic = self.get_parameter('object_img_out_topic').value
+        self.person_img_out_topic = self.get_parameter('person_img_out_topic').value
+        self.bbox_out_topic = self.get_parameter('bbox_out_topic').value
+        self.keypoint_out_topic = self.get_parameter('keypoint_out_topic').value
 
         weights_path = self.get_parameter('weights_path').value
         obj_weights_name = self.get_parameter('object_weights').value
         psn_weights_name = self.get_parameter('person_weights').value
         self.conf = self.get_parameter('conf').value
         self.iou = self.get_parameter('iou').value
-        self.img_in_topic = self.get_parameter('img_in_topic').value
-        self.object_img_out_topic = self.get_parameter('object_img_out_topic').value
-        self.person_img_out_topic = self.get_parameter('person_img_out_topic').value
-        self.bbox_out_topic = self.get_parameter('bbox_out_topic').value
-        self.keypoint_out_topic = self.get_parameter('keypoint_out_topic').value
+
         self.keypoint_names = self.get_parameter('keypoint_names').value
 
-        self.get_logger().info('--- YoloRos Parameters ---')
-        self.get_logger().info(f'Object Weights: {obj_weights_name}')
-        self.get_logger().info(f'Person Weights: {psn_weights_name}')
-        self.get_logger().info(f'Conf: {self.conf}')
-        self.get_logger().info(f'IOU: {self.iou}')
-        self.get_logger().info(f'Input Topic: {self.img_in_topic}')
-        self.get_logger().info(f'Object Image Out: {self.object_img_out_topic}')
-        self.get_logger().info(f'Person Image Out: {self.person_img_out_topic}')
-        self.get_logger().info(f'BBox Out: {self.bbox_out_topic}')
-        self.get_logger().info(f'Keypoint Out: {self.keypoint_out_topic}')
-        self.get_logger().info('-------------------------------')
+        display_params = self.get_parameter('display_params').value
+
+        if display_params:
+            self.get_logger().info('--- YoloRos Parameters ---')
+            self.get_logger().info(f'img_in_topic: {self.img_in_topic}')
+            self.get_logger().info(f'object_img_out_topic: {self.object_img_out_topic}')
+            self.get_logger().info(f'person_img_out_topic: {self.person_img_out_topic}')
+            self.get_logger().info(f'bbox_out_topic: {self.bbox_out_topic}')
+            self.get_logger().info(f'keypoint_out_topic: {self.keypoint_out_topic}')
+            self.get_logger().info(f'weights_path: {weights_path}')
+            self.get_logger().info(f'object_weights: {obj_weights_name}')
+            self.get_logger().info(f'person_weights: {psn_weights_name}')
+            self.get_logger().info(f'conf: {self.conf}')
+            self.get_logger().info(f'iou: {self.iou}')
+            self.get_logger().info(f'display_params: {display_params}')
+            self.get_logger().info('-------------------------------')
+
+        self.get_logger().info("YoloRos Node is ready.")
 
         if not (weights_path and obj_weights_name and psn_weights_name and self.img_in_topic and
                 self.object_img_out_topic and self.person_img_out_topic and self.bbox_out_topic and self.keypoint_out_topic):
