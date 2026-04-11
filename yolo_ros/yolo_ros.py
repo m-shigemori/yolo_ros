@@ -1,5 +1,4 @@
 import os
-
 import numpy as np
 import rclpy
 from geometry_msgs.msg import Point
@@ -7,7 +6,6 @@ from rclpy.node import Node
 from sensor_msgs.msg import Image
 from ultralytics import YOLO
 from vision_msgs.msg import Detection2DArray, Detection2D, ObjectHypothesisWithPose
-
 from sobits_interfaces.msg import KeyPointArray, KeyPoint
 
 class YoloRos(Node):
@@ -15,36 +13,32 @@ class YoloRos(Node):
         super().__init__('yolo_ros')
 
         self.declare_parameter('img_in_topic', '')
-        self.declare_parameter('object_img_out_topic', '')
-        self.declare_parameter('person_img_out_topic', '')
-        self.declare_parameter('bbox_out_topic', '')
-        self.declare_parameter('keypoint_out_topic', '')
-
         self.declare_parameter('weights_path', '')
         self.declare_parameter('object_weights', '')
         self.declare_parameter('person_weights', '')
         self.declare_parameter('conf', 0.0)
         self.declare_parameter('iou', 0.0)
-
-        self.declare_parameter('keypoint_names', [""])
-
         self.declare_parameter('display_params', True)
 
         self.img_in_topic = self.get_parameter('img_in_topic').value
-        self.object_img_out_topic = self.get_parameter('object_img_out_topic').value
-        self.person_img_out_topic = self.get_parameter('person_img_out_topic').value
-        self.bbox_out_topic = self.get_parameter('bbox_out_topic').value
-        self.keypoint_out_topic = self.get_parameter('keypoint_out_topic').value
-
         weights_path = self.get_parameter('weights_path').value
         obj_weights_name = self.get_parameter('object_weights').value
         psn_weights_name = self.get_parameter('person_weights').value
         self.conf = self.get_parameter('conf').value
         self.iou = self.get_parameter('iou').value
-
-        self.keypoint_names = self.get_parameter('keypoint_names').value
-
         display_params = self.get_parameter('display_params').value
+
+        self.object_img_out_topic = "/yolo_ros/object_image_out"
+        self.person_img_out_topic = "/yolo_ros/person_image_out"
+        self.bbox_out_topic = "/yolo_ros/detections"
+        self.keypoint_out_topic = "/yolo_ros/keypoints"
+
+        self.keypoint_names = [
+            'nose', 'left_eye', 'right_eye', 'left_ear', 'right_ear',
+            'left_shoulder', 'right_shoulder', 'left_elbow', 'right_elbow',
+            'left_wrist', 'right_wrist', 'left_hip', 'right_hip',
+            'left_knee', 'right_knee', 'left_ankle', 'right_ankle'
+        ]
 
         if display_params:
             self.get_logger().info('--- YoloRos Parameters ---')
@@ -58,15 +52,9 @@ class YoloRos(Node):
             self.get_logger().info(f'person_weights: {psn_weights_name}')
             self.get_logger().info(f'conf: {self.conf}')
             self.get_logger().info(f'iou: {self.iou}')
-            self.get_logger().info(f'display_params: {display_params}')
             self.get_logger().info('-------------------------------')
 
         self.get_logger().info("YoloRos Node is ready.")
-
-        if not (weights_path and obj_weights_name and psn_weights_name and self.img_in_topic and
-                self.object_img_out_topic and self.person_img_out_topic and self.bbox_out_topic and self.keypoint_out_topic):
-            self.get_logger().error('Required parameters are empty.')
-            return
 
         self.object_weights = os.path.join(weights_path, obj_weights_name)
         self.person_weights = os.path.join(weights_path, psn_weights_name)

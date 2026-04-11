@@ -1,21 +1,8 @@
 yolo_ros:
   ros__parameters:
-    img_in_topic: "/sobit_home/head_camera/color"
-    object_img_out_topic: "/yolo_ros/object_image_out"
-    person_img_out_topic: "/yolo_ros/person_image_out"
-    bbox_out_topic: "/yolo_ros/detections"
-    keypoint_out_topic: "/yolo_ros/keypoints"
-
+    img_in_topic: "/sobit_mini/head_camera_base/color/image_raw"
     object_weights: "yolo26n.pt"
     person_weights: "yolo26n-pose.pt"
     conf: 0.5
     iou: 0.5
-
-    keypoint_names: [
-      'nose', 'left_eye', 'right_eye', 'left_ear', 'right_ear',
-      'left_shoulder', 'right_shoulder', 'left_elbow', 'right_elbow',
-      'left_wrist', 'right_wrist', 'left_hip', 'right_hip',
-      'left_knee', 'right_knee', 'left_ankle', 'right_ankle'
-    ]
-
-    display_params: false
+    display_params: true
