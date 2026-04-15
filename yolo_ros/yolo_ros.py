@@ -34,30 +34,42 @@ class YoloRos(Node):
 
         self.img_sub = self.create_subscription(Image, self.img_in_topic, self.image_callback, 10)
 
-        self.object_img_pub = self.create_publisher(Image, "/yolo_ros/object_image_out", 10)
-        self.person_img_pub = self.create_publisher(Image, "/yolo_ros/person_image_out", 10)
-        self.bbox_pub = self.create_publisher(Detection2DArray, "/yolo_ros/detections", 10)
-        self.keypoint_pub = self.create_publisher(KeyPointArray, "/yolo_ros/keypoints", 10)
+        self.object_img_pub = self.create_publisher(Image, self.object_image_topic, 10)
+        self.person_img_pub = self.create_publisher(Image, self.person_image_topic, 10)
+        self.bbox_pub = self.create_publisher(Detection2DArray, self.detections_topic, 10)
+        self.keypoint_pub = self.create_publisher(KeyPointArray, self.keypoints_topic, 10)
 
         self.get_logger().info("YoloRos Node is ready.")
 
     def setup_parameters(self):
         self.img_in_topic = self.declare_parameter('img_in_topic', rclpy.Parameter.Type.STRING).value
+
+        self.detections_topic = self.declare_parameter('detections_topic', '/yolo_ros/detections').value
+        self.keypoints_topic = self.declare_parameter('keypoints_topic', '/yolo_ros/keypoints').value
+        self.object_image_topic = self.declare_parameter('object_image_topic', '/yolo_ros/object_image_out').value
+        self.person_image_topic = self.declare_parameter('person_image_topic', '/yolo_ros/person_image_out').value
+
         self.weights_path = self.declare_parameter('weights_path', rclpy.Parameter.Type.STRING).value
         self.obj_weights_name = self.declare_parameter('object_weights', rclpy.Parameter.Type.STRING).value
         self.psn_weights_name = self.declare_parameter('person_weights', rclpy.Parameter.Type.STRING).value
         self.conf = self.declare_parameter('conf', rclpy.Parameter.Type.DOUBLE).value
         self.iou = self.declare_parameter('iou', rclpy.Parameter.Type.DOUBLE).value
+
         self.display_params = self.declare_parameter('display_params', rclpy.Parameter.Type.BOOL).value
 
         if self.display_params:
             self.get_logger().info("================ Parameters ================")
-            self.get_logger().info(f"  Input Topic: {self.img_in_topic}")
-            self.get_logger().info(f"  Weights Path: {self.weights_path}")
-            self.get_logger().info(f"  Object Weights: {self.obj_weights_name}")
-            self.get_logger().info(f"  Person Weights: {self.psn_weights_name}")
-            self.get_logger().info(f"  Confidence: {self.conf}")
-            self.get_logger().info(f"  IOU: {self.iou}")
+            self.get_logger().info(f"  img_in_topic: {self.img_in_topic}")
+            self.get_logger().info(f"  detections_topic: {self.detections_topic}")
+            self.get_logger().info(f"  keypoints_topic: {self.keypoints_topic}")
+            self.get_logger().info(f"  object_image_topic: {self.object_image_topic}")
+            self.get_logger().info(f"  person_image_topic: {self.person_image_topic}")
+            self.get_logger().info(f"  weights_path: {self.weights_path}")
+            self.get_logger().info(f"  object_weights: {self.obj_weights_name}")
+            self.get_logger().info(f"  person_weights: {self.psn_weights_name}")
+            self.get_logger().info(f"  conf: {self.conf}")
+            self.get_logger().info(f"  iou: {self.iou}")
+            self.get_logger().info(f"  display_params: {self.display_params}")
             self.get_logger().info("============================================")
 
     def imgmsg_to_numpy(self, msg):
