@@ -1,37 +1,23 @@
 import os
 import numpy as np
+
 import rclpy
-from geometry_msgs.msg import Point
 from rclpy.node import Node
+
 from sensor_msgs.msg import Image
-from ultralytics import YOLO
+from geometry_msgs.msg import Point
 from vision_msgs.msg import Detection2DArray, Detection2D, ObjectHypothesisWithPose
+
+from ultralytics import YOLO
+
 from sobits_interfaces.msg import KeyPointArray, KeyPoint
 
 class YoloRos(Node):
+
     def __init__(self):
         super().__init__('yolo_ros')
 
-        self.declare_parameter('img_in_topic', '')
-        self.declare_parameter('weights_path', '')
-        self.declare_parameter('object_weights', '')
-        self.declare_parameter('person_weights', '')
-        self.declare_parameter('conf', 0.0)
-        self.declare_parameter('iou', 0.0)
-        self.declare_parameter('display_params', True)
-
-        self.img_in_topic = self.get_parameter('img_in_topic').value
-        weights_path = self.get_parameter('weights_path').value
-        obj_weights_name = self.get_parameter('object_weights').value
-        psn_weights_name = self.get_parameter('person_weights').value
-        self.conf = self.get_parameter('conf').value
-        self.iou = self.get_parameter('iou').value
-        display_params = self.get_parameter('display_params').value
-
-        self.object_img_out_topic = "/yolo_ros/object_image_out"
-        self.person_img_out_topic = "/yolo_ros/person_image_out"
-        self.bbox_out_topic = "/yolo_ros/detections"
-        self.keypoint_out_topic = "/yolo_ros/keypoints"
+        self.setup_parameters()
 
         self.keypoint_names = [
             'nose', 'left_eye', 'right_eye', 'left_ear', 'right_ear',
@@ -40,39 +26,50 @@ class YoloRos(Node):
             'left_knee', 'right_knee', 'left_ankle', 'right_ankle'
         ]
 
-        if display_params:
-            self.get_logger().info('--- YoloRos Parameters ---')
-            self.get_logger().info(f'img_in_topic: {self.img_in_topic}')
-            self.get_logger().info(f'object_img_out_topic: {self.object_img_out_topic}')
-            self.get_logger().info(f'person_img_out_topic: {self.person_img_out_topic}')
-            self.get_logger().info(f'bbox_out_topic: {self.bbox_out_topic}')
-            self.get_logger().info(f'keypoint_out_topic: {self.keypoint_out_topic}')
-            self.get_logger().info(f'weights_path: {weights_path}')
-            self.get_logger().info(f'object_weights: {obj_weights_name}')
-            self.get_logger().info(f'person_weights: {psn_weights_name}')
-            self.get_logger().info(f'conf: {self.conf}')
-            self.get_logger().info(f'iou: {self.iou}')
-            self.get_logger().info('-------------------------------')
+        self.object_weights = os.path.join(self.weights_path, self.obj_weights_name)
+        self.person_weights = os.path.join(self.weights_path, self.psn_weights_name)
 
-        self.get_logger().info("YoloRos Node is ready.")
-
-        self.object_weights = os.path.join(weights_path, obj_weights_name)
-        self.person_weights = os.path.join(weights_path, psn_weights_name)
         self.object_model = YOLO(self.object_weights)
         self.person_model = YOLO(self.person_weights)
 
         self.img_sub = self.create_subscription(Image, self.img_in_topic, self.image_callback, 10)
-        self.object_img_pub = self.create_publisher(Image, self.object_img_out_topic, 10)
-        self.person_img_pub = self.create_publisher(Image, self.person_img_out_topic, 10)
-        self.bbox_pub = self.create_publisher(Detection2DArray, self.bbox_out_topic, 10)
-        self.keypoint_pub = self.create_publisher(KeyPointArray, self.keypoint_out_topic, 10)
+
+        self.object_img_pub = self.create_publisher(Image, "/yolo_ros/object_image_out", 10)
+        self.person_img_pub = self.create_publisher(Image, "/yolo_ros/person_image_out", 10)
+        self.bbox_pub = self.create_publisher(Detection2DArray, "/yolo_ros/detections", 10)
+        self.keypoint_pub = self.create_publisher(KeyPointArray, "/yolo_ros/keypoints", 10)
+
+        self.get_logger().info("YoloRos Node is ready.")
+
+    def setup_parameters(self):
+        self.img_in_topic = self.declare_parameter('img_in_topic', rclpy.Parameter.Type.STRING).value
+        self.weights_path = self.declare_parameter('weights_path', rclpy.Parameter.Type.STRING).value
+        self.obj_weights_name = self.declare_parameter('object_weights', rclpy.Parameter.Type.STRING).value
+        self.psn_weights_name = self.declare_parameter('person_weights', rclpy.Parameter.Type.STRING).value
+        self.conf = self.declare_parameter('conf', rclpy.Parameter.Type.DOUBLE).value
+        self.iou = self.declare_parameter('iou', rclpy.Parameter.Type.DOUBLE).value
+        self.display_params = self.declare_parameter('display_params', rclpy.Parameter.Type.BOOL).value
+
+        if self.display_params:
+            self.get_logger().info("================ Parameters ================")
+            self.get_logger().info(f"  Input Topic: {self.img_in_topic}")
+            self.get_logger().info(f"  Weights Path: {self.weights_path}")
+            self.get_logger().info(f"  Object Weights: {self.obj_weights_name}")
+            self.get_logger().info(f"  Person Weights: {self.psn_weights_name}")
+            self.get_logger().info(f"  Confidence: {self.conf}")
+            self.get_logger().info(f"  IOU: {self.iou}")
+            self.get_logger().info("============================================")
 
     def imgmsg_to_numpy(self, msg):
         if msg.encoding not in ['bgr8', 'rgb8']:
-            self.get_logger().error(f"Unsupported encoding: {msg.encoding}")
             return None
+
         img = np.frombuffer(msg.data, dtype=np.uint8).reshape(msg.height, msg.width, -1)
-        return img[:, :, ::-1].copy() if msg.encoding == 'rgb8' else img
+
+        if msg.encoding == 'rgb8':
+            return img[:, :, ::-1].copy()
+        else:
+            return img
 
     def numpy_to_imgmsg(self, img, header, encoding='bgr8'):
         msg = Image(header=header, height=img.shape[0], width=img.shape[1], encoding=encoding)
@@ -83,7 +80,8 @@ class YoloRos(Node):
 
     def image_callback(self, msg):
         cv_image = self.imgmsg_to_numpy(msg)
-        if cv_image is None: return
+        if cv_image is None:
+            return
 
         obj_res = self.object_model(cv_image, conf=self.conf, iou=self.iou, verbose=False)
         self.publish_detections(obj_res, msg.header)
@@ -99,45 +97,59 @@ class YoloRos(Node):
 
     def publish_detections(self, results, header):
         msg = Detection2DArray(header=header)
+
         for r in results:
-            if not r.boxes: continue
+            if not r.boxes:
+                continue
+
             for *xyxy, conf, cls in r.boxes.data:
                 det = Detection2D(header=header)
                 hyp = ObjectHypothesisWithPose()
+
                 hyp.hypothesis.class_id = str(self.object_model.names[int(cls)])
                 hyp.hypothesis.score = float(conf)
                 det.results.append(hyp)
+
                 det.bbox.center.position.x = float((xyxy[0] + xyxy[2]) / 2.0)
                 det.bbox.center.position.y = float((xyxy[1] + xyxy[3]) / 2.0)
                 det.bbox.size_x = float(xyxy[2] - xyxy[0])
                 det.bbox.size_y = float(xyxy[3] - xyxy[1])
+
                 msg.detections.append(det)
+
         self.bbox_pub.publish(msg)
 
     def publish_keypoints(self, results, header):
         msg = KeyPointArray(header=header)
+
         if not (results and results[0].keypoints and results[0].keypoints.xy.nelement() > 0):
             self.keypoint_pub.publish(msg)
             return
+
         for xy, conf in zip(results[0].keypoints.xy, results[0].keypoints.conf):
             kp = KeyPoint(score=float(conf.mean()))
+
             for i, (p_xy, p_conf) in enumerate(zip(xy, conf)):
                 if i < len(self.keypoint_names):
                     kp.key_points.append(Point(x=float(p_xy[0]), y=float(p_xy[1]), z=0.0))
                     kp.key_names.append(self.keypoint_names[i])
+
             msg.key_points_array.append(kp)
+
         self.keypoint_pub.publish(msg)
+
 
 def main(args=None):
     rclpy.init(args=args)
     node = YoloRos()
+
     try:
         rclpy.spin(node)
     except KeyboardInterrupt:
         pass
     finally:
         node.destroy_node()
-        if rclpy.ok(): rclpy.shutdown()
+
 
 if __name__ == '__main__':
     main()

@@ -7,7 +7,7 @@ from launch_ros.actions import Node
 def generate_launch_description():
     pkg_share_dir = get_package_share_directory('yolo_ros')
 
-    yolo_config = LaunchConfiguration('yolo_config', default=PathJoinSubstitution([pkg_share_dir, 'config', 'yolo_ros.yaml']))
+    yolo_config = LaunchConfiguration('yolo_config', default=PathJoinSubstitution([pkg_share_dir, 'config', 'params.yaml']))
     weights_dir = LaunchConfiguration('weights_dir', default=PathJoinSubstitution([pkg_share_dir, 'weights']))
 
     config_arg = DeclareLaunchArgument('yolo_config', default_value=yolo_config)

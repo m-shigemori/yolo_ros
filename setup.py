@@ -21,7 +21,7 @@ setup(
     zip_safe=True,
     maintainer='m-shigemori',
     maintainer_email='yasumasashige790@gmail.com',
-    description='ROS2 package for YOLO-based object detection, pose estimation, and instance segmentation.',
+    description='ROS 2 package for real-time object detection and pose estimation using YOLO models.',
     license='BSD-3-Clause',
     tests_require=['pytest'],
     entry_points={
