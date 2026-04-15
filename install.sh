@@ -1,4 +1,3 @@
-
 echo "╔══╣ Setup: YOLO ROS (STARTING) ╠══╗"
 
 pip3 install "numpy<2" ultralytics
