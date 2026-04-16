@@ -12,6 +12,8 @@ from ultralytics import YOLO
 
 from sobits_interfaces.msg import KeyPointArray, KeyPoint
 
+from rclpy.qos import qos_profile_sensor_data
+
 class YoloRos(Node):
 
     def __init__(self):
@@ -32,7 +34,7 @@ class YoloRos(Node):
         self.object_model = YOLO(self.object_weights)
         self.person_model = YOLO(self.person_weights)
 
-        self.img_sub = self.create_subscription(Image, self.img_in_topic, self.image_callback, 10)
+        self.img_sub = self.create_subscription(Image, self.img_in_topic, self.image_callback, qos_profile_sensor_data)
 
         self.object_img_pub = self.create_publisher(Image, self.object_image_topic, 10)
         self.person_img_pub = self.create_publisher(Image, self.person_image_topic, 10)
@@ -42,16 +44,16 @@ class YoloRos(Node):
         self.get_logger().info("YoloRos Node is ready.")
 
     def setup_parameters(self):
-        self.img_in_topic = self.declare_parameter('img_in_topic', rclpy.Parameter.Type.STRING).value
+        self.weights_path = self.declare_parameter('weights_path', rclpy.Parameter.Type.STRING).value
+        self.obj_weights_name = self.declare_parameter('object_weights', rclpy.Parameter.Type.STRING).value
+        self.psn_weights_name = self.declare_parameter('person_weights', rclpy.Parameter.Type.STRING).value
 
+        self.img_in_topic = self.declare_parameter('img_in_topic', rclpy.Parameter.Type.STRING).value
         self.detections_topic = self.declare_parameter('detections_topic', '/yolo_ros/detections').value
         self.keypoints_topic = self.declare_parameter('keypoints_topic', '/yolo_ros/keypoints').value
         self.object_image_topic = self.declare_parameter('object_image_topic', '/yolo_ros/object_image_out').value
         self.person_image_topic = self.declare_parameter('person_image_topic', '/yolo_ros/person_image_out').value
 
-        self.weights_path = self.declare_parameter('weights_path', rclpy.Parameter.Type.STRING).value
-        self.obj_weights_name = self.declare_parameter('object_weights', rclpy.Parameter.Type.STRING).value
-        self.psn_weights_name = self.declare_parameter('person_weights', rclpy.Parameter.Type.STRING).value
         self.conf = self.declare_parameter('conf', rclpy.Parameter.Type.DOUBLE).value
         self.iou = self.declare_parameter('iou', rclpy.Parameter.Type.DOUBLE).value
 
@@ -59,14 +61,14 @@ class YoloRos(Node):
 
         if self.display_params:
             self.get_logger().info("================ Parameters ================")
+            self.get_logger().info(f"  weights_path: {self.weights_path}")
+            self.get_logger().info(f"  object_weights: {self.obj_weights_name}")
+            self.get_logger().info(f"  person_weights: {self.psn_weights_name}")
             self.get_logger().info(f"  img_in_topic: {self.img_in_topic}")
             self.get_logger().info(f"  detections_topic: {self.detections_topic}")
             self.get_logger().info(f"  keypoints_topic: {self.keypoints_topic}")
             self.get_logger().info(f"  object_image_topic: {self.object_image_topic}")
             self.get_logger().info(f"  person_image_topic: {self.person_image_topic}")
-            self.get_logger().info(f"  weights_path: {self.weights_path}")
-            self.get_logger().info(f"  object_weights: {self.obj_weights_name}")
-            self.get_logger().info(f"  person_weights: {self.psn_weights_name}")
             self.get_logger().info(f"  conf: {self.conf}")
             self.get_logger().info(f"  iou: {self.iou}")
             self.get_logger().info(f"  display_params: {self.display_params}")
