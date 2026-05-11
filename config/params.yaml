@@ -1,15 +1,15 @@
 yolo_ros:
   ros__parameters:
+    camera_topic: "/camera/camera/color/image_raw"
+    display_params: true
+
+    use_object: true
+    use_person: true
+    use_mask: true
+
     object_weights: "yolo26n.pt"
     person_weights: "yolo26n-pose.pt"
-
-    img_in_topic: "/sobit_mini/head_camera_base/color/image_raw"
-    detections_topic: "/yolo_ros/detections"
-    keypoints_topic: "/yolo_ros/keypoints"
-    object_image_topic: "/yolo_ros/object_image_out"
-    person_image_topic: "/yolo_ros/person_image_out"
+    mask_weights: "yolo26n-seg.pt"
 
     conf: 0.5
     iou: 0.5
-
-    display_params: true
