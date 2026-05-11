@@ -1,18 +1,16 @@
 <?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
   <name>yolo_ros</name>
-  <version>0.0.0</version>
-  <description>ROS 2 package for real-time object detection and pose estimation using YOLO models.</description>
+  <version>0.1.0</version>
+  <description>A ROS 2 package for YOLO-based object detection and processing.</description>
   <maintainer email="yasumasashige790@gmail.com">m-shigemori</maintainer>
-  <license>BSD-3-Clause</license>
+  <license>MIT</license>
 
-  <depend>rclpy</depend>
-  <depend>std_msgs</depend>
   <depend>sensor_msgs</depend>
   <depend>geometry_msgs</depend>
   <depend>vision_msgs</depend>
-  <depend>sobits_interfaces</depend>
-  <depend>python3-numpy</depend>
+  <depend>masa_interfaces</depend>
 
   <test_depend>ament_copyright</test_depend>
   <test_depend>ament_flake8</test_depend>
