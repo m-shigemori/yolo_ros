@@ -1,162 +1,155 @@
 import os
-import numpy as np
-
 import rclpy
 from rclpy.node import Node
-
+from ament_index_python.packages import get_package_share_directory
 from sensor_msgs.msg import Image
-from geometry_msgs.msg import Point
-from vision_msgs.msg import Detection2DArray, Detection2D, ObjectHypothesisWithPose
-
 from ultralytics import YOLO
-
-from sobits_interfaces.msg import KeyPointArray, KeyPoint
-
-from rclpy.qos import qos_profile_sensor_data
+from masa_interfaces.msg import ObjectDetectionArray, ObjectDetection, BoundingBox2D, KeyPoint2D, Point2D, Mask
+from .utils import imgmsg_to_numpy, numpy_to_imgmsg
 
 class YoloRos(Node):
-
     def __init__(self):
         super().__init__('yolo_ros')
 
         self.setup_parameters()
 
-        self.keypoint_names = [
-            'nose', 'left_eye', 'right_eye', 'left_ear', 'right_ear',
-            'left_shoulder', 'right_shoulder', 'left_elbow', 'right_elbow',
-            'left_wrist', 'right_wrist', 'left_hip', 'right_hip',
-            'left_knee', 'right_knee', 'left_ankle', 'right_ankle'
-        ]
+        weights_path = os.path.join(get_package_share_directory('yolo_ros'), 'config', 'weights')
 
-        self.object_weights = os.path.join(self.weights_path, self.obj_weights_name)
-        self.person_weights = os.path.join(self.weights_path, self.psn_weights_name)
+        if self.use_object: self.object_model = YOLO(os.path.join(weights_path, self.obj_weights_name))
+        if self.use_person: self.person_model = YOLO(os.path.join(weights_path, self.psn_weights_name))
+        if self.use_mask: self.mask_model = YOLO(os.path.join(weights_path, self.mask_weights_name))
 
-        self.object_model = YOLO(self.object_weights)
-        self.person_model = YOLO(self.person_weights)
-
-        self.img_sub = self.create_subscription(Image, self.img_in_topic, self.image_callback, qos_profile_sensor_data)
-
-        self.object_img_pub = self.create_publisher(Image, self.object_image_topic, 10)
-        self.person_img_pub = self.create_publisher(Image, self.person_image_topic, 10)
-        self.bbox_pub = self.create_publisher(Detection2DArray, self.detections_topic, 10)
-        self.keypoint_pub = self.create_publisher(KeyPointArray, self.keypoints_topic, 10)
-
-        self.get_logger().info("YoloRos Node is ready.")
+        self.setup_interfaces()
 
     def setup_parameters(self):
-        self.weights_path = self.declare_parameter('weights_path', rclpy.Parameter.Type.STRING).value
-        self.obj_weights_name = self.declare_parameter('object_weights', rclpy.Parameter.Type.STRING).value
-        self.psn_weights_name = self.declare_parameter('person_weights', rclpy.Parameter.Type.STRING).value
+        self.declare_parameter('camera_topic', rclpy.Parameter.Type.STRING)
+        self.declare_parameter('display_params', rclpy.Parameter.Type.BOOL)
 
-        self.img_in_topic = self.declare_parameter('img_in_topic', rclpy.Parameter.Type.STRING).value
-        self.detections_topic = self.declare_parameter('detections_topic', '/yolo_ros/detections').value
-        self.keypoints_topic = self.declare_parameter('keypoints_topic', '/yolo_ros/keypoints').value
-        self.object_image_topic = self.declare_parameter('object_image_topic', '/yolo_ros/object_image_out').value
-        self.person_image_topic = self.declare_parameter('person_image_topic', '/yolo_ros/person_image_out').value
+        self.declare_parameter('use_object', rclpy.Parameter.Type.BOOL)
+        self.declare_parameter('use_person', rclpy.Parameter.Type.BOOL)
+        self.declare_parameter('use_mask', rclpy.Parameter.Type.BOOL)
 
-        self.conf = self.declare_parameter('conf', rclpy.Parameter.Type.DOUBLE).value
-        self.iou = self.declare_parameter('iou', rclpy.Parameter.Type.DOUBLE).value
+        self.declare_parameter('object_weights', rclpy.Parameter.Type.STRING)
+        self.declare_parameter('person_weights', rclpy.Parameter.Type.STRING)
+        self.declare_parameter('mask_weights', rclpy.Parameter.Type.STRING)
 
-        self.display_params = self.declare_parameter('display_params', rclpy.Parameter.Type.BOOL).value
+        self.declare_parameter('conf', rclpy.Parameter.Type.DOUBLE)
+        self.declare_parameter('iou', rclpy.Parameter.Type.DOUBLE)
+
+        self.camera_topic = self.get_parameter('camera_topic').get_parameter_value().string_value
+        self.display_params = self.get_parameter('display_params').get_parameter_value().bool_value
+
+        self.use_object = self.get_parameter('use_object').get_parameter_value().bool_value
+        self.use_person = self.get_parameter('use_person').get_parameter_value().bool_value
+        self.use_mask = self.get_parameter('use_mask').get_parameter_value().bool_value
+
+        self.obj_weights_name = self.get_parameter('object_weights').get_parameter_value().string_value
+        self.psn_weights_name = self.get_parameter('person_weights').get_parameter_value().string_value
+        self.mask_weights_name = self.get_parameter('mask_weights').get_parameter_value().string_value
+
+        self.conf = self.get_parameter('conf').get_parameter_value().double_value
+        self.iou = self.get_parameter('iou').get_parameter_value().double_value
 
         if self.display_params:
-            self.get_logger().info("================ Parameters ================")
-            self.get_logger().info(f"  weights_path: {self.weights_path}")
-            self.get_logger().info(f"  object_weights: {self.obj_weights_name}")
-            self.get_logger().info(f"  person_weights: {self.psn_weights_name}")
-            self.get_logger().info(f"  img_in_topic: {self.img_in_topic}")
-            self.get_logger().info(f"  detections_topic: {self.detections_topic}")
-            self.get_logger().info(f"  keypoints_topic: {self.keypoints_topic}")
-            self.get_logger().info(f"  object_image_topic: {self.object_image_topic}")
-            self.get_logger().info(f"  person_image_topic: {self.person_image_topic}")
-            self.get_logger().info(f"  conf: {self.conf}")
-            self.get_logger().info(f"  iou: {self.iou}")
-            self.get_logger().info(f"  display_params: {self.display_params}")
-            self.get_logger().info("============================================")
+            self.get_logger().info(f"camera_topic: {self.camera_topic}")
+            self.get_logger().info(f"use_object: {self.use_object}, use_person: {self.use_person}, use_mask: {self.use_mask}")
+            self.get_logger().info(f"object_weights: {self.obj_weights_name}, person_weights: {self.psn_weights_name}, mask_weights: {self.mask_weights_name}")
+            self.get_logger().info(f"conf: {self.conf}, iou: {self.iou}")
 
-    def imgmsg_to_numpy(self, msg):
-        if msg.encoding not in ['bgr8', 'rgb8']:
-            return None
+    def setup_interfaces(self):
+        self.img_sub = self.create_subscription(Image, self.camera_topic, self.image_callback, 10)
 
-        img = np.frombuffer(msg.data, dtype=np.uint8).reshape(msg.height, msg.width, -1)
+        if self.use_object:
+            self.object_img_pub = self.create_publisher(Image, '/yolo_ros/object_image_out', 10)
+            self.obj_pub = self.create_publisher(ObjectDetectionArray, '/yolo_ros/objects', 10)
 
-        if msg.encoding == 'rgb8':
-            return img[:, :, ::-1].copy()
-        else:
-            return img
+        if self.use_person:
+            self.person_img_pub = self.create_publisher(Image, '/yolo_ros/person_image_out', 10)
+            self.psn_pub = self.create_publisher(ObjectDetectionArray, '/yolo_ros/persons', 10)
 
-    def numpy_to_imgmsg(self, img, header, encoding='bgr8'):
-        msg = Image(header=header, height=img.shape[0], width=img.shape[1], encoding=encoding)
-        msg.is_bigendian = 0
-        msg.step = img.shape[1] * img.shape[2]
-        msg.data = img.tobytes()
-        return msg
+        if self.use_mask:
+            self.mask_img_pub = self.create_publisher(Image, '/yolo_ros/mask_image_out', 10)
+            self.mask_pub = self.create_publisher(ObjectDetectionArray, '/yolo_ros/masks', 10)
 
     def image_callback(self, msg):
-        cv_image = self.imgmsg_to_numpy(msg)
-        if cv_image is None:
+        cv_image = imgmsg_to_numpy(msg)
+        if cv_image is None: return
+
+        if self.use_object:
+            res = self.object_model(cv_image, conf=self.conf, iou=self.iou, verbose=False)
+            self.publish_detect(res, msg.header)
+
+        if self.use_person:
+            res = self.person_model(cv_image, conf=self.conf, iou=self.iou, verbose=False)
+            self.publish_pose(res, msg.header)
+
+        if self.use_mask:
+            res = self.mask_model(cv_image, conf=self.conf, iou=self.iou, verbose=False)
+            self.publish_seg(res, msg.header)
+
+    def _create_base_obj(self, res, box):
+        obj = ObjectDetection()
+        obj.class_name = str(res.names[int(box.cls[0])])
+        obj.score = float(box.conf[0])
+        xywh = box.xywh[0]
+        obj.bbox = BoundingBox2D(center=Point2D(x=float(xywh[0]), y=float(xywh[1])), width=float(xywh[2]), height=float(xywh[3]))
+        return obj
+
+    def publish_detect(self, results, header):
+        msg = ObjectDetectionArray(header=header)
+        if not results:
+            self.obj_pub.publish(msg)
             return
 
-        obj_res = self.object_model(cv_image, conf=self.conf, iou=self.iou, verbose=False)
-        self.publish_detections(obj_res, msg.header)
-        self.publish_annotated(obj_res, self.object_img_pub, msg.header)
+        res = results[0]
+        self.object_img_pub.publish(numpy_to_imgmsg(res.plot(), header))
 
-        pose_res = self.person_model(cv_image, conf=self.conf, iou=self.iou, verbose=False)
-        self.publish_keypoints(pose_res, msg.header)
-        self.publish_annotated(pose_res, self.person_img_pub, msg.header)
+        if res.boxes:
+            for box in res.boxes:
+                msg.objects.append(self._create_base_obj(res, box))
+        self.obj_pub.publish(msg)
 
-    def publish_annotated(self, results, pub, header):
-        if results and len(results) > 0:
-            pub.publish(self.numpy_to_imgmsg(results[0].plot(), header))
-
-    def publish_detections(self, results, header):
-        msg = Detection2DArray(header=header)
-
-        for r in results:
-            if not r.boxes:
-                continue
-
-            for *xyxy, conf, cls in r.boxes.data:
-                det = Detection2D(header=header)
-                hyp = ObjectHypothesisWithPose()
-
-                hyp.hypothesis.class_id = str(self.object_model.names[int(cls)])
-                hyp.hypothesis.score = float(conf)
-                det.results.append(hyp)
-
-                det.bbox.center.position.x = float((xyxy[0] + xyxy[2]) / 2.0)
-                det.bbox.center.position.y = float((xyxy[1] + xyxy[3]) / 2.0)
-                det.bbox.size_x = float(xyxy[2] - xyxy[0])
-                det.bbox.size_y = float(xyxy[3] - xyxy[1])
-
-                msg.detections.append(det)
-
-        self.bbox_pub.publish(msg)
-
-    def publish_keypoints(self, results, header):
-        msg = KeyPointArray(header=header)
-
-        if not (results and results[0].keypoints and results[0].keypoints.xy.nelement() > 0):
-            self.keypoint_pub.publish(msg)
+    def publish_pose(self, results, header):
+        msg = ObjectDetectionArray(header=header)
+        if not results:
+            self.psn_pub.publish(msg)
             return
 
-        for xy, conf in zip(results[0].keypoints.xy, results[0].keypoints.conf):
-            kp = KeyPoint(score=float(conf.mean()))
+        res = results[0]
+        self.person_img_pub.publish(numpy_to_imgmsg(res.plot(), header))
 
-            for i, (p_xy, p_conf) in enumerate(zip(xy, conf)):
-                if i < len(self.keypoint_names):
-                    kp.key_points.append(Point(x=float(p_xy[0]), y=float(p_xy[1]), z=0.0))
-                    kp.key_names.append(self.keypoint_names[i])
+        if res.boxes:
+            for i, box in enumerate(res.boxes):
+                obj = self._create_base_obj(res, box)
+                if res.keypoints:
+                    for pt, conf in zip(res.keypoints[i].xy[0], res.keypoints[i].conf[0]):
+                        obj.keypoints.append(KeyPoint2D(point=Point2D(x=float(pt[0]), y=float(pt[1])), score=float(conf)))
+                msg.objects.append(obj)
+        self.psn_pub.publish(msg)
 
-            msg.key_points_array.append(kp)
+    def publish_seg(self, results, header):
+        msg = ObjectDetectionArray(header=header)
+        if not results:
+            self.mask_pub.publish(msg)
+            return
 
-        self.keypoint_pub.publish(msg)
+        res = results[0]
+        self.mask_img_pub.publish(numpy_to_imgmsg(res.plot(), header))
 
+        if res.boxes:
+            for i, box in enumerate(res.boxes):
+                obj = self._create_base_obj(res, box)
+                if res.masks:
+                    m = Mask()
+                    for pt in res.masks[i].xy[0]:
+                        m.contour.append(Point2D(x=float(pt[0]), y=float(pt[1])))
+                    obj.mask = m
+                msg.objects.append(obj)
+        self.mask_pub.publish(msg)
 
 def main(args=None):
     rclpy.init(args=args)
     node = YoloRos()
-
     try:
         rclpy.spin(node)
     except KeyboardInterrupt:
