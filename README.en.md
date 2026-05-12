@@ -22,13 +22,7 @@ A ROS 2 package for real-time object detection, pose estimation, and segmentatio
 ## Installation
 
 ```bash
-cd ~/colcon_ws/src
-git clone https://github.com/m-shigemori/yolo_ros.git
-cd yolo_ros
 bash install.sh
-cd ~/colcon_ws
-colcon build --packages-select yolo_ros masa_interfaces
-source install/setup.bash
 ```
 
 ## Usage

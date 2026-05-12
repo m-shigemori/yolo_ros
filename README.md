@@ -22,13 +22,7 @@ YOLO (Ultralytics) を使って、ROS 2 上でリアルタイムに物体検出�
 ## インストール
 
 ```bash
-cd ~/colcon_ws/src
-git clone https://github.com/m-shigemori/yolo_ros.git
-cd yolo_ros
 bash install.sh
-cd ~/colcon_ws
-colcon build
-source install/setup.bash
 ```
 
 ## 使い方
