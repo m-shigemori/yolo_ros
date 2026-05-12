@@ -10,12 +10,14 @@
 
 A ROS 2 package for real-time object detection, pose estimation, and segmentation using YOLO (Ultralytics). It outputs detection results using the custom message package `masa_interfaces`.
 
+| Object Detection | Pose Estimation | Segmentation |
+| :---: | :---: | :---: |
+| ![Detection](docs/yolo-detect.jpg) | ![Pose](docs/yolo-pose.jpg) | ![Segmentation](docs/yolo-seg.jpg) |
+
 ## Requirements
 
 - OS: Ubuntu (22.04 / 24.04 recommended)
 - ROS 2: Humble / Jazzy
-- Python 3.10+
-- Dependencies: `sensor_msgs`, `geometry_msgs`, `vision_msgs`, `masa_interfaces`
 
 ## Installation
 

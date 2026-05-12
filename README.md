@@ -8,14 +8,16 @@
 
 [JA](README.md) | [EN](README.en.md)
 
-YOLO (Ultralytics) を使用して、ROS 2 上でリアルタイムの物体検出、姿勢推定、およびセグメンテーションを行うパッケージです。カスタムメッセージ `masa_interfaces` を使用して、検出結果を出力します。
+YOLO (Ultralytics) を使って、ROS 2 上でリアルタイムに物体検出、姿勢推定、セグメンテーションができるパッケージ。
+
+| Object Detection | Pose Estimation | Segmentation |
+| :---: | :---: | :---: |
+| ![Detection](docs/yolo-detect.jpg) | ![Pose](docs/yolo-pose.jpg) | ![Segmentation](docs/yolo-seg.jpg) |
 
 ## 必要条件
 
 - OS: Ubuntu (22.04 / 24.04推奨)
 - ROS 2: Humble / Jazzy
-- Python 3.10+
-- 依存パッケージ: `sensor_msgs`, `geometry_msgs`, `vision_msgs`, `masa_interfaces`
 
 ## インストール
 
@@ -25,11 +27,11 @@ git clone https://github.com/m-shigemori/yolo_ros.git
 cd yolo_ros
 bash install.sh
 cd ~/colcon_ws
-colcon build --packages-select yolo_ros masa_interfaces
+colcon build
 source install/setup.bash
 ```
 
-## 使用方法
+## 使い方
 
 ### ノードの起動
 
@@ -37,15 +39,15 @@ source install/setup.bash
 ros2 launch yolo_ros yolo_ros.launch.py
 ```
 
-## パラメータ設定
+## パラメータ
 
 | パラメータ名 | 説明 | デフォルト値 |
 |---|---|---|
 | camera_topic | 入力画像トピック | /camera/camera/color/image_raw |
 | display_params | 起動時にパラメータを表示するか | true |
-| use_object | 物体検出を使用するか | true |
-| use_person | 姿勢推定を使用するか | true |
-| use_mask | セグメンテーションを使用するか | true |
+| use_object | 物体検出を使うか | true |
+| use_person | 姿勢推定を使うか | true |
+| use_mask | セグメンテーションを使うか | true |
 | object_weights | 物体検出用の重みファイル | yolo26n.pt |
 | person_weights | 姿勢推定用の重みファイル | yolo26n-pose.pt |
 | mask_weights | セグメンテーション用の重みファイル | yolo26n-seg.pt |
