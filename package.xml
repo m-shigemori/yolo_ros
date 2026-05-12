@@ -3,7 +3,7 @@
 <package format="3">
   <name>yolo_ros</name>
   <version>0.1.0</version>
-  <description>A ROS 2 package for YOLO-based object detection and processing.</description>
+  <description>ROS 2 package for YOLO-based object detection and processing.</description>
   <maintainer email="yasumasashige790@gmail.com">m-shigemori</maintainer>
   <license>MIT</license>
 

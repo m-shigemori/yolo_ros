@@ -8,7 +8,7 @@
 
 [JA](README.md) | [EN](README.en.md)
 
-A ROS 2 package for real-time object detection, pose estimation, and segmentation using YOLO (Ultralytics). It outputs detection results using the custom message package `masa_interfaces`.
+ROS 2 package for real-time object detection, pose estimation, and segmentation using YOLO (Ultralytics). It outputs detection results using the custom message package `masa_interfaces`.
 
 | Object Detection | Pose Estimation | Segmentation |
 | :---: | :---: | :---: |
